@@ -55,7 +55,7 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 
 ### 1.2 How `pq-das` Compares to Alternative Designs
 
-| Dimension | `PQ-Orbit` | [`pq-fast`](./alternatives/pq-fast.md) | [`pq-hof`](./alternatives/pq-hof.md) | **`pq-das`** |
+| Dimension | `PQ-Orbit` | [`pq-fast`](./alternatives/pq-fast.md) | [`pq-hof`](./alternatives/pq-hof.md) | **`pq-das` (this proposal)** |
 |---|---|---|---|---|
 | **Hard forks to begin PQ** | 2 (+ months runway) | **1** | **1** | **1** |
 | **Validators attesting / epoch** | Core (`7,168`) + Orbit (`1,024`) | Clock (`8,192`) | Core (`7,168`) + Orbit (`1,024`) | **100% of active stake** (sharded across $S$ subnets) |
@@ -65,7 +65,7 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 | **On-chain Casper FFG finality** | **12.8 min** (Core only) | ~23 h → 12.8 min | **12.8 min** (Core only) | ~26.2 h → 38 min → 12.8 min (full 44M ETH) |
 | **Accountable safety** | $1/3$ of Core only | **Full $1/3$ of 44M ETH** | $1/3$ of Core only | **Full $1/3$ of 44M ETH** (on-chain & off-chain) |
 | **Forced exits / `0x00` lock** | Yes (73-day deadline) | **None** | **None** | **None** |
-| **Migration mechanism** | Forced-exit stick | PQ APR carrot | PQ APR carrot + Core tie-break | **PQ APR carrot** (+100% → 0%) |
+| **Migration mechanism** | Forced-exit stick | PQ APR carrot | PQ APR carrot + Core tie-break | **PQ APR carrot** (+50% → 0%) |
 
 ---
 
@@ -119,29 +119,29 @@ Forced-exit migration designs create immense social coordination risk: cold-stor
 
 Let $p \in [0, 1]$ denote the share of active ETH operating in PQ mode. The migration incentive curve is a single smooth polynomial awarding PQ consensus rewards a relative multiplier of $1 + \text{bonus}(p)$:
 
-$$\text{bonus}(p) = 1 - p^4$$
+$$\text{bonus}(p) = \frac{1 - p^4}{2}$$
 
-No piecewise branches, no magic constants, and no division are required. Extra issuance $p(1 - p^4)$ is strictly increasing until $1 - 5p^4 = 0$, placing **peak extra issuance strictly above 66% — at $p^* = 5^{-1/4} \approx 66.87\%$** (where $\text{bonus}(p^*) = +80.0\%$) — so the migration carrot stays strong all the way through the 2/3 supermajority and continues pulling late adopters at 80–95% before smoothly reaching `0%` at 100%.
+No piecewise branches and no magic tuning constants are required. Extra issuance $\frac{p(1 - p^4)}{2}$ is strictly increasing until $1 - 5p^4 = 0$, placing **peak extra issuance strictly above 66% — at $p^* = 5^{-1/4} \approx 66.87\%$** (where $\text{bonus}(p^*) = +40.0\%$) — so the migration carrot stays meaningful all the way through the 2/3 supermajority and continues pulling late adopters at 80–95% before smoothly reaching `0%` at 100%.
 
 Assuming ~44M ETH staked (~2.51% base consensus APR, ~0.914%/yr base issuance on ~120.7M ETH supply):
 
 | PQ Stake Share ($p$) | Relative PQ Bonus | Legacy BLS APR | **PQ Validator APR** | Temporary Extra ETH Issuance |
 |---:|---:|---:|---:|---:|
-| **0%** (fork launch) | **+100.00%** | 2.51% | **5.01%** | `+0.000%/yr` |
-| **20%** (early adopters) | **+99.84%** | 2.51% | **5.01%** | `+0.183%/yr` |
-| **50%** (mid-rollout) | **+93.75%** | 2.51% | **4.86%** | `+0.428%/yr` |
-| **66.9%** (**peak — past 2/3**) | **+80.00%** | 2.51% | **4.51%** | **`+0.489%/yr`** (peak) |
-| **80%** (late tail) | **+59.04%** | 2.51% | **3.99%** | `+0.432%/yr` |
-| **90%** (near-complete) | **+34.39%** | 2.51% | **3.37%** | `+0.283%/yr` |
-| **95%** (final laggards) | **+18.55%** | 2.51% | **2.97%** | `+0.161%/yr` |
+| **0%** (fork launch) | **+50.00%** | 2.51% | **3.76%** | `+0.000%/yr` |
+| **20%** (early adopters) | **+49.92%** | 2.51% | **3.76%** | `+0.091%/yr` |
+| **50%** (mid-rollout) | **+46.88%** | 2.51% | **3.68%** | `+0.214%/yr` |
+| **66.9%** (**peak — past 2/3**) | **+40.00%** | 2.51% | **3.51%** | **`+0.245%/yr`** (peak) |
+| **80%** (late tail) | **+29.52%** | 2.51% | **3.25%** | `+0.216%/yr` |
+| **90%** (near-complete) | **+17.20%** | 2.51% | **2.94%** | `+0.141%/yr` |
+| **95%** (final laggards) | **+9.27%** | 2.51% | **2.74%** | `+0.081%/yr` |
 | **100%** (full migration) | **+0.00%** | — | **2.51%** | **`+0.000%/yr`** |
 
-- **Bounded, tunable monetary cost:** Peak temporary extra issuance is **+0.489%/yr** at $p^* = 66.9\%$ (scaling linearly via $c(1 - p^4)$ if a lower max bonus is desired — e.g., $0.5(1 - p^4)$ caps peak issuance at **+0.245%/yr** at the exact same $66.9\%$ peak) and vanishes completely at 100%.
+- **Bounded monetary cost:** Peak temporary extra issuance is only **+0.245%/yr** at $p^* = 66.9\%$ (PQ APR **3.51%** vs. 2.51% BLS) and vanishes completely at 100%.
 - **No penalty distortion:** The PQ bonus applies strictly to **rewards**, never penalties. Upgrading to PQ is strictly risk-free relative to staying on BLS.
 
 ### 3.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics
 
-1. **Attester-side pull:** Solo stakers, agile operators, and early-upgrading LST pools immediately capture up to **2× consensus APR**. In a competitive staking market where LST yields differ by only 10–30 bps, a **+100 to +250 bps** PQ yield advantage forces major custodians and pools to prioritize PQ migration on commercial grounds alone.
+1. **Attester-side pull:** Solo stakers, agile operators, and early-upgrading LST pools immediately capture up to **1.5× consensus APR**. In a competitive staking market where LST yields differ by only 10–30 bps, a **+75 to +125 bps** PQ yield advantage forces major custodians and pools to prioritize PQ migration on commercial grounds alone.
 2. **Proposer-side pull:** Block proposers earn the same `(1 + bonus(p))×` multiplier on every PQ attestation they include — **even while the proposer itself is still running BLS**. Under any block signature-cap pressure, rational proposers naturally prioritize PQ attestations ahead of BLS attestations.
 3. **Self-limiting tail:** Once PQ stake passes 80–90%, the bonus compresses to single-digit percentages and vanishes cleanly at 100%, leaving long-term Ethereum issuance completely unchanged.
 
@@ -173,6 +173,7 @@ Exchanges, cross-chain bridges, market makers, and rollup sequencers already run
 - **12-second fast confirmation:** Observes all ~27,500 verified off-chain votes every slot (~1.38M ETH/slot), running Ethereum's Fast Confirmation Rule over 100% of slot stake.
 - **6.4-minute full-44M-ETH slashable finality:** Within a single epoch (~6.4 minutes), $\ge 2/3$ of all 44M ETH (~29.3M ETH) broadcasts verified target votes for the active FFG round. Because every off-chain attestation is **valid and slashable on-chain** under `pq-das`'s 3-clause slashing rules (same-epoch equivocation, FFG double vote, FFG surround vote), reverting that supernode-confirmed checkpoint requires **burning $\ge 1/3$ of all 44M ETH (~14.7M ETH)**!
 - **Real on-chain slashing throughput:** Even in a worst-case 300,000-validator cartel attack, supernodes submit 4.5 KB slashing proofs at 64 slashed validators/block — slashing all 300,000 equivocators on-chain in **~15.6 hours**, comfortably inside Ethereum's **27.3-hour (`256`-epoch)** withdrawability delay.
+- **Permissionless off-chain `leanXMSS` aggregation for bridges & rollups:** Because 100% of active validators already broadcast valid `leanXMSS` attestations across the 128 subnets, bridges and rollups do not need to wait for Ethereum L1 to enshrine recursive STARK aggregation. A bridge or rollup supernode can independently fold those off-chain attestations into compact aggregated finality certificates (e.g., via `leanVM` or custom STARK/SNARK provers) for destination-chain or L1 bridge contracts to verify — letting bridges and rollups adopt cutting-edge aggregation immediately while keeping experimental proving complexity out of L1 consensus until battle-tested.
 
 ### 4.3 Lean Nodes & Conservative Sampled Block Abandonment
 
@@ -211,11 +212,11 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
 
 | Stakeholder | What Changes at the Fork | Upgrade Effort & Economics |
 |---|---|---|
-| **Solo Stakers / Home Nodes** | Client upgrade; stays < 235 KB/s (4 subnets + 2 decoys) | Generate `leanXMSS` key + VRF seed → submit 1 zero-ETH EL tx → earn up to **+100% relative APR** 12.8 min later |
+| **Solo Stakers / Home Nodes** | Client upgrade; stays < 235 KB/s (4 subnets + 2 decoys) | Generate `leanXMSS` key + VRF seed → submit 1 zero-ETH EL tx → earn up to **+50% relative APR** 12.8 min later |
 | **Validator Clients & Signers** | Remove attestation aggregation; submit BLS + `leanXMSS` pair to BN during transition | No `pq_activation_epoch` state machine in VC; crash-safe monotonic XMSS leaf counter |
 | **LST Pools & Custodians** | Batch up to 1,024 EL registrations/block at their own pace | Zero exit queue, zero downtime; competitive PQ APR pressure rewards fast rollout |
 | **ePBS Builders & Relays** | Register builder PQ key via `0x06` (0 ETH fee, `epoch + 2` activation) | Bid payment settlement aligns with 60% audited-committee quorum |
-| **Exchanges, Bridges & Rollups** | Opt into **Supernode Mode** (all 128 subnets, ~40 Mbps, ~12 GB evidence store) | Keep **12s fast confirmation** and **6.4m full-44M-ETH slashable finality** from slot 0 |
+| **Exchanges, Bridges & Rollups** | Opt into **Supernode Mode** (all 128 subnets, ~40 Mbps, ~12 GB evidence store); optionally aggregate off-chain `leanXMSS` attestations into ZK/STARK finality certificates | Keep **12s fast confirmation** and **6.4m full-44M-ETH slashable finality** from slot 0; bridges/rollups can ship cutting-edge `leanXMSS` aggregation for contract verification while keeping it out of L1 until mature |
 | **Light Clients & Wallets** | Sync committees retired; track cumulative on-chain Casper FFG checkpoints | Full-stake cryptographic finality without a trusted sub-committee; accelerates as $S \to 1$ |
 
 ---
@@ -225,6 +226,6 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
 `pq-das` is deliberately designed as a **clean, forward-compatible bridge** to Ethereum's long-term post-quantum architecture rather than a dead-end detour:
 
 1. **Stage 1 — Immediate Post-Quantum Readiness (Single Fork):** Hybrid BLS/`leanXMSS` goes live on Gloas with 128-subnet distributed sampling, the PQ APR incentive pull, zero forced exits, home-friendly < 235 KB/s validation, and 12s/6.4m full-stake finality for exchanges and bridges.
-2. **Stage 2 — Organic Consolidation & Majority PQ Adoption:** The PQ incentive curve ($1 - p^4$) drives PQ stake past the 2/3 supermajority toward 90–100% while bonus issuance peaks at 66.9% and tapers smoothly to zero. Simultaneously, ongoing MaxEB consolidation shrinks $S$ from `108` toward `3` and `1`, cutting on-chain FFG finality from ~26h to **38 min** and **12.8 min** automatically.
+2. **Stage 2 — Organic Consolidation & Majority PQ Adoption:** The PQ incentive curve ($(1 - p^4)/2$) drives PQ stake past the 2/3 supermajority toward 90–100% while bonus issuance peaks at 66.9% (`+0.245%/yr`) and tapers smoothly to zero. Simultaneously, ongoing MaxEB consolidation shrinks $S$ from `108` toward `3` and `1`, cutting on-chain FFG finality from ~26h to **38 min** and **12.8 min** automatically.
 3. **Stage 3 — Minimal BLS Sunset Fork:** Once residual BLS stake is negligible, a small cleanup fork disables BLS verification and retires legacy BLS fields — closing Ethereum's quantum exposure completely.
-4. **Stage 4 — Drop-In `leanVM` STARK Aggregation:** Because **100% of validators are already broadcasting `leanXMSS` attestations every epoch across the 128 subnets**, when `leanVM` STARK aggregation matures, a STARK prover watching those exact 128 subnets folds all ~27,500 off-chain signatures per slot into a single ~100 KB on-chain proof. That instantly upgrades `pq-das`'s 12-second/6.4-minute supernode finality into **universal on-chain finality for every node and light client** — with **zero change** to validator keys, EL registration contracts, or the 128-subnet P2P network.
+4. **Stage 4 — Drop-In L1 `leanVM` STARK Aggregation:** Because **100% of validators are already broadcasting `leanXMSS` attestations every epoch across the 128 subnets**, bridges and rollups can battle-test off-chain `leanXMSS` STARK aggregation into contract-verifiable certificates in production first — keeping cutting-edge proving systems out of L1 until mature. Once `leanVM` aggregation is ready for L1 enshrinement, a STARK prover watching those exact same 128 subnets folds all ~27,500 off-chain signatures per slot into a single ~100 KB on-chain proof, instantly upgrading `pq-das`'s 12-second/6.4-minute supernode finality into **universal on-chain finality for every node and light client** with **zero change** to validator keys, EL registration contracts, or the 128-subnet P2P network.
