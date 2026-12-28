@@ -28,6 +28,7 @@
   - [6.2 Simple Validator Clients: Dual-Signature Submission](#62-simple-validator-clients-dual-signature-submission)
   - [6.3 Stakeholder-by-Stakeholder Experience](#63-stakeholder-by-stakeholder-experience)
 - [7. Endgame: BLS Sunset & `leanVM` STARK Aggregation](#7-endgame-bls-sunset--leanvm-stark-aggregation)
+- [8. Prior Art & Research Context](#8-prior-art--research-context)
 <!-- /TOC -->
 
 ---
@@ -243,3 +244,11 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
 2. **Stage 2 — Organic Consolidation & Majority PQ Adoption:** The PQ incentive curve ($(1 - p^4)/2$) drives PQ stake past the 2/3 supermajority toward 90–100% while bonus issuance peaks at 66.9% (`+0.245%/yr`) and tapers smoothly to zero. Simultaneously, ongoing MaxEB consolidation shrinks $S$ from `108` toward `3` and `1`, cutting on-chain FFG finality from ~26h to **38 min** and **12.8 min** automatically.
 3. **Stage 3 — Minimal BLS Sunset Fork:** Once residual BLS stake is negligible, a small cleanup fork disables BLS verification and retires legacy BLS fields — closing Ethereum's quantum exposure completely.
 4. **Stage 4 — Drop-In L1 `leanVM` STARK Aggregation:** Because **100% of validators are already broadcasting `leanXMSS` attestations every epoch across the 128 subnets**, bridges and rollups can battle-test off-chain `leanXMSS` STARK aggregation into contract-verifiable certificates in production first — keeping cutting-edge proving systems out of L1 until mature. Once `leanVM` aggregation is ready for L1 enshrinement, a STARK prover watching those exact same 128 subnets folds all ~27,500 off-chain signatures per slot into a single ~100 KB on-chain proof, instantly upgrading `pq-das`'s 12-second/6.4-minute supernode finality into **universal on-chain finality for every node and light client** with **zero change** to validator keys, EL registration contracts, or the 128-subnet P2P network.
+
+---
+
+## 8. Prior Art & Research Context
+
+`pq-das` synthesizes established Ethereum primitives — unaggregated `leanXMSS` & EIP-8483 key registration ([PQ-Orbit / EIP-8558](https://ethereum-magicians.org/t/the-fastest-path-to-pqai-consensus-pq-orbit/30718), [EIP-8530](https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592)), 128-subnet lean-node/supernode sharding ([PeerDAS](https://ethresear.ch/t/peerdas-a-simpler-das-approach-using-battle-tested-p2p-components/16538), [DAS fork-choice](https://ethresear.ch/t/das-fork-choice/19688)), real-time gossip confirmation ([Confirmation Rule for Ethereum PoS](https://ethresear.ch/t/confirmation-rule-for-ethereum-pos/15474)), opt-in slashing evidence ([A lazy approach to slashers](https://ethresear.ch/t/a-lazy-approach-to-slashers/19597)), probabilistic anti-shirking (Proof of Custody), and cumulative finality — into a design that achieves **PQ-Orbit's ~563 KB block size and lean home-node bandwidth** (even without new broadcast layers like SEACAST) while preserving **PQ-Gasper's 100%-stake accountable safety and 32-slot economic finality** in a single fork with zero forced exits.
+
+For a full component-by-component survey across `ethresear.ch` and `ethereum-magicians.org` (including comparisons with **PQ-Orbit / EIP-8558**, **PQ-Gasper / EIP-8530 + EIP-8292**, **PQ-Decoupled / EIP-8453**, **SEACAST**, **EIP-8363/8365/8560/8566**, and what is genuinely novel in `pq-das`), see **[`PRIOR_ART.md`](./PRIOR_ART.md)**.
