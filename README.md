@@ -33,7 +33,8 @@
   - [6.3 Stakeholder-by-Stakeholder Experience](#63-stakeholder-by-stakeholder-experience)
 - [7. Endgame: BLS Sunset & `leanVM` STARK Aggregation](#7-endgame-bls-sunset--leanvm-stark-aggregation)
 - [8. Prior Art & Research Context](#8-prior-art--research-context)
-- [9. Versioning](#9-versioning)
+- [9. Alternatives Considered](#9-alternatives-considered)
+- [10. Versioning](#10-versioning)
 <!-- /TOC -->
 
 ---
@@ -260,7 +261,18 @@ For a full component-by-component survey across `ethresear.ch` and `ethereum-mag
 
 ---
 
-## 9. Versioning
+## 9. Alternatives Considered
+
+Beyond the core `v1.0` design, the repository tracks alternative incentive and consensus architectures evaluated alongside `pq-das`:
+
+- **Linear BLS `effective_balance` haircut (candidate `v1.1` incentive mechanism):** Replaces `v1.0`'s temporary `(1 - p^4) / 2` PQ reward boost with a 3-month linear haircut on unmigrated BLS validators' `effective_balance` (`BLS_HAIRCUT_START_EPOCH` to `BLS_HAIRCUT_END_EPOCH`). This eliminates all extra ETH issuance (producing temporary disinflation instead), automatically creates a `1 / h` PQ-to-BLS APR spread, shifts EL MEV / proposer duties toward PQ validators, and gradually deprecates BLS voting weight — while requiring explicit spec guards for `EJECTION_BALANCE` forced exits, `0x01`/`0x02` withdrawal sweeps, effective-balance hysteresis, and a non-zero security floor (or supermajority gate). See **[`EB_CHANGE.md`](./EB_CHANGE.md)** for the full analysis and spec delta.
+- **Consensus architecture alternatives:**
+  - **[`alternatives/pq-fast.md`](./alternatives/pq-fast.md):** Withdrawal-clock sweep throttling both on-chain and P2P attestations to `8,192` validators/epoch (single subnet, zero reward variance, but ~15–23h exchange/bridge finality today).
+  - **[`alternatives/pq-hof.md`](./alternatives/pq-hof.md):** Single-fork hybrid `PQ-Orbit` variant preserving 12.8-minute on-chain finality via a `7,168`-validator Core + `1,024`-validator Orbit, at the cost of Core-only accountable safety and two-tier validator castes.
+
+---
+
+## 10. Versioning
 
 `pq-das` uses **`vMAJOR.MINOR`** proposal versioning starting at **`v1.0`**:
 
