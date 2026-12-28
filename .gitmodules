@@ -2,3 +2,27 @@
 	path = vendor/consensus-specs
 	url = https://github.com/catwith1hat/consensus-specs
 	branch = pq-das
+[submodule "beacon-APIs"]
+	path = vendor/beacon-APIs
+	url = https://github.com/ethereum/beacon-APIs
+[submodule "consensus-spec-tests"]
+	path = vendor/consensus-spec-tests
+	url = https://github.com/ethereum/consensus-spec-tests
+[submodule "grandine"]
+	path = vendor/grandine
+	url = https://github.com/grandinetech/grandine
+[submodule "lighthouse"]
+	path = vendor/lighthouse
+	url = https://github.com/sigp/lighthouse
+[submodule "lodestar"]
+	path = vendor/lodestar
+	url = https://github.com/ChainSafe/lodestar
+[submodule "nimbus"]
+	path = vendor/nimbus
+	url = https://github.com/status-im/nimbus-eth2
+[submodule "prysm"]
+	path = vendor/prysm
+	url = https://github.com/prysmaticlabs/prysm
+[submodule "teku"]
+	path = vendor/teku
+	url = https://github.com/Consensys/teku
