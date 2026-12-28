@@ -30,7 +30,8 @@
 - [6. Ecosystem Upgrade Path & Stakeholder Rollout](#6-ecosystem-upgrade-path--stakeholder-rollout)
   - [6.1 Single-Fork Hybrid Rollout (Zero Forced Exits)](#61-single-fork-hybrid-rollout-zero-forced-exits)
   - [6.2 Simple Validator Clients: Dual-Signature Submission](#62-simple-validator-clients-dual-signature-submission)
-  - [6.3 Stakeholder-by-Stakeholder Experience](#63-stakeholder-by-stakeholder-experience)
+  - [6.3 Public-Good Off-Chain `leanXMSS` Aggregation Certificates](#63-public-good-off-chain-leanxmss-aggregation-certificates)
+  - [6.4 Stakeholder-by-Stakeholder Experience](#64-stakeholder-by-stakeholder-experience)
 - [7. Endgame: BLS Sunset & `leanVM` STARK Aggregation](#7-endgame-bls-sunset--leanvm-stark-aggregation)
 - [8. Prior Art & Research Context](#8-prior-art--research-context)
 - [9. Alternatives Considered](#9-alternatives-considered)
@@ -67,8 +68,8 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 
 **`pq-das` applies the exact same economic architecture to post-quantum attestations:**
 
-1. **100% of validators attest every epoch across 128 subnets:** Every slot, all ~27,500 scheduled validators broadcast valid, **on-chain slashable** unaggregated attestations across $S$ committees (~255 validators/committee, ~47 KB/s per subnet).
-2. **Proposers stay lean via secret, fair VRF-audited sampling:** Instead of subscribing to all 128 subnets or packing 62 MB into a block, proposer $s + 1$ privately derives **one ungrindable audit committee** for slot $s$ from its secret slot VRF reveal (or from its legacy BLS `randao_reveal` if the proposer has not yet migrated to PQ), pre-subscribes only to that subnet (plus 2 decoy subnets, **< 235 KB/s total**), and includes only those **~255 signatures (~563 KB/block)** on-chain. Binding committee selection to an ungrindable reveal prevents large staking pools from cherry-picking whichever committee happens by random assignment variance to contain an unusually high share of their own validators.
+1. **100% of validators attest every epoch across 128 subnets:** Every slot, all ~27,500 scheduled validators broadcast valid, **on-chain slashable** unaggregated attestations across $S$ dynamic committees per slot ($S = 108$ today, ~255 validators/committee, mapped across the 128 static P2P subnets at ~47 KB/s per subnet).
+2. **Proposers stay lean via secret, fair VRF-audited sampling:** Instead of subscribing to all 128 subnets or packing 62 MB into a block, proposer $s + 1$ privately derives **one ungrindable audit committee** (1 of $S$) for slot $s$ from its secret slot VRF reveal (or from its legacy BLS `randao_reveal` if the proposer has not yet migrated to PQ), pre-subscribes only to that subnet (plus 2 decoy subnets, **< 235 KB/s total**), and includes only those **~255 signatures (~563 KB/block)** on-chain. Binding committee selection to an ungrindable reveal prevents large staking pools from cherry-picking whichever committee happens by random assignment variance to contain an unusually high share of their own validators.
 3. **Full-stake security with two-tier confirmation speed:**
    - **Home stakers and lean nodes** pay ~47–235 KB/s bandwidth and get cumulative on-chain Casper FFG finality backed by **all 44M ETH**.
    - **Exchanges, bridges, and rollups** run **Supernode Mode** across all 128 subnets (**~4.95 MB/s ≈ 40 Mbps**, **< 50 ms CPU/slot** on 16 cores) to verify all ~27,500 slashable PQ votes every 12 seconds — achieving **12-second fast confirmation** and **6.4-minute full-44M-ETH slashable finality** from day one.
@@ -79,7 +80,7 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 | Dimension | `PQ-Orbit` | [`pq-fast`](./alternatives/pq-fast.md) | [`pq-hof`](./alternatives/pq-hof.md) | **`pq-das` (this proposal)** |
 |---|---|---|---|---|
 | **Hard forks to begin PQ** | 2 (+ months runway) | **1** | **1** | **1** |
-| **Validators attesting / epoch** | Core (`7,168`) + Orbit (`1,024`) | Clock (`8,192`) | Core (`7,168`) + Orbit (`1,024`) | **100% of active stake** (sharded across $S$ subnets) |
+| **Validators attesting / epoch** | Core (`7,168`) + Orbit (`1,024`) | Clock (`8,192`) | Core (`7,168`) + Orbit (`1,024`) | **100% of active stake** (sharded across $S$ committees over 128 subnets) |
 | **Block size (100% PQ)** | ~566 KB/slot | ~567 KB/slot | ~566 KB/slot | **~563 KB/slot** |
 | **Home / lean node bandwidth** | ~48 KB/s | ~48 KB/s | ~48 KB/s | **~47–235 KB/s** (1–4 subnets) |
 | **Exchange / supernode finality** | 12.8 min (Core stake only) | ~23 h (only 1% attest/ep) | 12.8 min (Core stake only) | **12s FCR / 6.4m slashable finality over ALL 44M ETH** |
@@ -176,6 +177,13 @@ Unlike fixed-Core architectures whose security ceiling stays capped at 7,168 val
 
 On-chain Casper FFG accumulates distinct audited target votes across epochs until **$\ge 2/3$ of all 44M ETH** has been audited on-chain (or a $3S$-epoch timeout fires, accommodating up to ~30% offline stake before triggering a round-denominated inactivity leak):
 
+- **Random sampling with deduplication (no clock state):** Each epoch, 32 blocks audit 32 secret committees ($1/S$ of active stake, ~8,192 validators) and deduplicate each audited validator's `TIMELY_TARGET` vote in a per-round bitlist (`current_round_target_votes`). With independent per-epoch RANDAO re-shuffling, unique stake accumulates like a partial coupon collector:
+
+  $$1 - \left(1 - \frac{1}{S}\right)^k \approx 1 - e^{-k / S}$$
+
+  Crossing $\ge 2/3$ requires $k \approx S \ln 3 \approx 1.099\,S$ epochs at 100% participation (~119 epochs/round at $S = 108$, or ~123 epochs/round at ~97% mainnet participation → **~26.2 h** for two rounds to justify and finalize).
+- **Why no withdrawal clock (and why already-voted validators keep getting audited):** A deterministic sweep (as in [`pq-fast`](./alternatives/pq-fast.md)) reaches $2/3$ on-chain ~1.65× faster ($\frac{2}{3} S \approx 0.67\,S$ epochs/round) with zero duplicate hits. However, any deterministic schedule — or excluding validators whose bit is already set in `current_round_target_votes` — would reveal when a validator cannot be audited, causing ~99% of stake to stop broadcasting on P2P and sacrificing 12-second / 6.4-minute supernode visibility. Auditing 1 of $S$ committees uniformly at random across *all* active validators every epoch preserves the anti-shirking incentive that keeps all 128 subnets live every 6.4 minutes.
+
 | Mainnet Consolidation (~44M ETH) | Audit Groups ($S$) | Vals / Group | Block Size (100% PQ) | Lean Node BW (1 Subnet) | Supernode BW (All Subnets) | **On-Chain Finality** | **Exchange Supernode Finality** |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Today (~880k validators) | 108 | 255 | 563 KB | 46.9 KB/s | **4.95 MB/s** | **26.2 h** | **12s FCR / 6.4m** |
@@ -229,7 +237,17 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
    - **Reorg-proof activation:** If a reorg shifts a validator's `0x05` registration from epoch $E$ to $E + 1$, the beacon node seamlessly broadcasts BLS on one fork and `leanXMSS` on the other — zero missed audits, zero extra round-trips, and never slashable (identical `AttestationData`).
    - **Clean retirement:** Before PQ keygen, legacy VCs submit only BLS; once `pq_activation_epoch` is finalized, VCs can stop attaching the legacy BLS signature altogether.
 
-### 6.3 Stakeholder-by-Stakeholder Experience
+### 6.3 Public-Good Off-Chain `leanXMSS` Aggregation Certificates
+
+> **Out of consensus — rely on at your own risk:** Off-chain `leanXMSS` aggregation certificates are **not** part of the `pq-das` consensus design. We make **no guarantees** that any third-party certificates (or their prover/verifier implementations) are correct, available, or bug-free, nor that any off-chain certificate format or spec will remain stable. Anyone choosing to rely on them does so **entirely at their own risk**. **Slow, built-in on-chain cumulative Casper FFG finality remains the core protocol guarantee and canonical source of truth.**
+
+Until Ethereum L1 enshrines `leanVM` STARK aggregation directly in consensus (Stage 4 below), less-resourced participants do not have to choose between streaming all 128 attestation subnets themselves (~4.95 MB/s) or waiting for cumulative on-chain Casper FFG finality:
+
+- **Intermediate bridge for non-supernodes:** Home nodes, wallets, lightweight services, smaller rollups, and light clients can verify compact off-chain `leanXMSS` aggregation certificates instead of ingesting and checking all ~27,500 raw attestations every 12 seconds.
+- **Public-good provisioning (no protocol incentivization needed):** Verifying all ~27,500 raw `leanXMSS` signatures per 12-second slot is already inexpensive (`< 50 ms/slot` on 16 cores at ~40 Mbps ingress on a standard supernode), and folding those verified votes into succinct aggregation certificates is cheap enough that benevolent actors already running supernodes — foundations, client teams, block explorers, bridges, rollups, or staking pools — can publish them as a public good, much like public checkpoint-sync endpoints and explorers today. No in-protocol prover rewards, fee markets, or consensus changes are required.
+- **1-of-N self-verification & safe fallback:** Assuming a sound verifier implementation, aggregated certificates are cryptographically self-verifying so non-supernodes rely on math rather than trusting the publisher — a single honest actor serves the network, and if publishers go offline or a prover bug or spec change occurs, nodes fall back to canonical built-in on-chain cumulative Casper FFG finality.
+
+### 6.4 Stakeholder-by-Stakeholder Experience
 
 | Stakeholder | What Changes at the Fork | Upgrade Effort & Economics |
 |---|---|---|
