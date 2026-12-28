@@ -1,9 +1,13 @@
 # `pq-das` — Post-Quantum Distributed Attestation Sampling
 
+**Version:** `v1.0` ([`CHANGELOG.md`](./CHANGELOG.md)) · **Status:** Consensus Spec, Beacon API & Reference Client (`lighthouse`) Complete
+
 **An economic design and ecosystem upgrade path for post-quantum Ethereum consensus — single fork, zero forced exits, full-stake security, and PeerDAS-style scaling.**
 
-> **Looking for the executable protocol specification & test suite?**  
-> See [`catwith1hat/consensus-specs` (`pq-das` branch)](https://github.com/catwith1hat/consensus-specs/tree/pq-das/specs/_features/pq_das).
+> **Artifacts & Implementations:**
+> - **Executable consensus spec & test suite:** [`catwith1hat/consensus-specs` (`pq-das` branch)](https://github.com/catwith1hat/consensus-specs/tree/pq-das/specs/_features/pq_das) (`vendor/consensus-specs`)
+> - **Dual-signature Beacon API spec:** `vendor/beacon-APIs` (`pq-das` branch)
+> - **Reference client implementation:** `vendor/lighthouse` (`pq-das` branch)
 
 ---
 
@@ -29,6 +33,7 @@
   - [6.3 Stakeholder-by-Stakeholder Experience](#63-stakeholder-by-stakeholder-experience)
 - [7. Endgame: BLS Sunset & `leanVM` STARK Aggregation](#7-endgame-bls-sunset--leanvm-stark-aggregation)
 - [8. Prior Art & Research Context](#8-prior-art--research-context)
+- [9. Versioning](#9-versioning)
 <!-- /TOC -->
 
 ---
@@ -252,3 +257,14 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
 `pq-das` synthesizes established Ethereum primitives — unaggregated `leanXMSS` & EIP-8483 key registration ([PQ-Orbit / EIP-8558](https://ethereum-magicians.org/t/the-fastest-path-to-pqai-consensus-pq-orbit/30718), [EIP-8530](https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592)), 128-subnet lean-node/supernode sharding ([PeerDAS](https://ethresear.ch/t/peerdas-a-simpler-das-approach-using-battle-tested-p2p-components/16538), [DAS fork-choice](https://ethresear.ch/t/das-fork-choice/19688)), real-time gossip confirmation ([Confirmation Rule for Ethereum PoS](https://ethresear.ch/t/confirmation-rule-for-ethereum-pos/15474)), opt-in slashing evidence ([A lazy approach to slashers](https://ethresear.ch/t/a-lazy-approach-to-slashers/19597)), probabilistic anti-shirking (Proof of Custody), and cumulative finality — into a design that achieves **PQ-Orbit's ~563 KB block size and lean home-node bandwidth** (even without new broadcast layers like SEACAST) while preserving **PQ-Gasper's 100%-stake accountable safety and 32-slot economic finality** in a single fork with zero forced exits.
 
 For a full component-by-component survey across `ethresear.ch` and `ethereum-magicians.org` (including comparisons with **PQ-Orbit / EIP-8558**, **PQ-Gasper / EIP-8530 + EIP-8292**, **PQ-Decoupled / EIP-8453**, **SEACAST**, **EIP-8363/8365/8560/8566**, and what is genuinely novel in `pq-das`), see **[`PRIOR_ART.md`](./PRIOR_ART.md)**.
+
+---
+
+## 9. Versioning
+
+`pq-das` uses **`vMAJOR.MINOR`** proposal versioning starting at **`v1.0`**:
+
+- **Major versions** mark protocol-, consensus-, or economic-design-breaking revisions.
+- **Minor versions** cover non-breaking refinements, clarifications, documentation updates, and client or tooling milestones.
+
+See **[`CHANGELOG.md`](./CHANGELOG.md)** for release history and pinned specification/implementation commits.
