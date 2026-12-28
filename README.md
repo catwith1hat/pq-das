@@ -8,30 +8,44 @@
 ---
 
 <!-- TOC -->
-- [1. The Post-Quantum Trilemma & Core Idea](#1-the-post-quantum-trilemma--core-idea)
-  - [1.1 PeerDAS Applied to Attestations](#11-peerdas-applied-to-attestations)
-  - [1.2 How `pq-das` Compares to Alternative Designs](#12-how-pq-das-compares-to-alternative-designs)
-- [2. Distributed Auditing Economics (Solving the Free-Rider Problem)](#2-distributed-auditing-economics-solving-the-free-rider-problem)
-  - [2.1 Why Honest Broadcasting Strictly Dominates](#21-why-honest-broadcasting-strictly-dominates)
-  - [2.2 Proposer Alignment, Builder Quorums & Bribery Resistance](#22-proposer-alignment-builder-quorums--bribery-resistance)
-  - [2.3 Missed-Slot Tolerance & Variance](#23-missed-slot-tolerance--variance)
-- [3. Voluntary Migration Economics: Supermajority-Aligned PQ Incentive Curve](#3-voluntary-migration-economics-supermajority-aligned-pq-incentive-curve)
-  - [3.1 Curve Calibration & Issuance Impact](#31-curve-calibration--issuance-impact)
-  - [3.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics](#32-two-sided-pull-attesters-proposers--staking-market-dynamics)
-- [4. Two-Tier Finality, Exchange Supernodes & Consolidation Scaling](#4-two-tier-finality-exchange-supernodes--consolidation-scaling)
-  - [4.1 Scaling Automatically with Validator Consolidation](#41-scaling-automatically-with-validator-consolidation)
-  - [4.2 Exchange & Bridge Supernodes: 12s Confirmation, 6.4m Slashable Finality](#42-exchange--bridge-supernodes-12s-confirmation-64m-slashable-finality)
-  - [4.3 Lean Nodes & Conservative Sampled Block Abandonment](#43-lean-nodes--conservative-sampled-block-abandonment)
-- [5. Ecosystem Upgrade Path & Stakeholder Rollout](#5-ecosystem-upgrade-path--stakeholder-rollout)
-  - [5.1 Single-Fork Hybrid Rollout (Zero Forced Exits)](#51-single-fork-hybrid-rollout-zero-forced-exits)
-  - [5.2 Simple Validator Clients: Dual-Signature Submission](#52-simple-validator-clients-dual-signature-submission)
-  - [5.3 Stakeholder-by-Stakeholder Experience](#53-stakeholder-by-stakeholder-experience)
-- [6. Endgame: BLS Sunset & `leanVM` STARK Aggregation](#6-endgame-bls-sunset--leanvm-stark-aggregation)
+- [1. Summary](#1-summary)
+- [2. The Post-Quantum Trilemma & Core Idea](#2-the-post-quantum-trilemma--core-idea)
+  - [2.1 PeerDAS Applied to Attestations](#21-peerdas-applied-to-attestations)
+  - [2.2 How `pq-das` Compares to Alternative Designs](#22-how-pq-das-compares-to-alternative-designs)
+- [3. Distributed Auditing Economics (Solving the Free-Rider Problem)](#3-distributed-auditing-economics-solving-the-free-rider-problem)
+  - [3.1 Why Honest Broadcasting Strictly Dominates](#31-why-honest-broadcasting-strictly-dominates)
+  - [3.2 Proposer Alignment, Builder Quorums & Bribery Resistance](#32-proposer-alignment-builder-quorums--bribery-resistance)
+  - [3.3 Missed-Slot Tolerance & Variance](#33-missed-slot-tolerance--variance)
+- [4. Voluntary Migration Economics: Supermajority-Aligned PQ Incentive Curve](#4-voluntary-migration-economics-supermajority-aligned-pq-incentive-curve)
+  - [4.1 Curve Calibration & Issuance Impact](#41-curve-calibration--issuance-impact)
+  - [4.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics](#42-two-sided-pull-attesters-proposers--staking-market-dynamics)
+- [5. Two-Tier Finality, Exchange Supernodes & Consolidation Scaling](#5-two-tier-finality-exchange-supernodes--consolidation-scaling)
+  - [5.1 Scaling Automatically with Validator Consolidation](#51-scaling-automatically-with-validator-consolidation)
+  - [5.2 Exchange & Bridge Supernodes: 12s Confirmation, 6.4m Slashable Finality](#52-exchange--bridge-supernodes-12s-confirmation-64m-slashable-finality)
+  - [5.3 Lean Nodes & Conservative Sampled Block Abandonment](#53-lean-nodes--conservative-sampled-block-abandonment)
+- [6. Ecosystem Upgrade Path & Stakeholder Rollout](#6-ecosystem-upgrade-path--stakeholder-rollout)
+  - [6.1 Single-Fork Hybrid Rollout (Zero Forced Exits)](#61-single-fork-hybrid-rollout-zero-forced-exits)
+  - [6.2 Simple Validator Clients: Dual-Signature Submission](#62-simple-validator-clients-dual-signature-submission)
+  - [6.3 Stakeholder-by-Stakeholder Experience](#63-stakeholder-by-stakeholder-experience)
+- [7. Endgame: BLS Sunset & `leanVM` STARK Aggregation](#7-endgame-bls-sunset--leanvm-stark-aggregation)
 <!-- /TOC -->
 
 ---
 
-## 1. The Post-Quantum Trilemma & Core Idea
+## 1. Summary
+
+`pq-das` is:
+
+- **A single-fork upgrade to post-quantum Consensus Layer (CL) cryptography** — activating live EL-to-CL key registration (`leanXMSS` + hash-based VRF) directly on Gloas with zero forced exits and no two-tier validator castes.
+- **Hybrid BLS + PQ operation with strong economic pull** — keeps BLS and PQ active simultaneously (ending BLS aggregation immediately for parity) while economically incentivizing validators and proposers to rapidly switch keys via a smooth, self-terminating PQ APR curve ($(1 - p^4)/2$, peaking extra issuance at 66.9% adoption before tapering to 0%).
+- **Fair, ungrindable proposer sampling over raw attestation subnets** — instead of aggregating attestations, each proposer fairly and privately samples one committee from the previous slot's raw attestation subnets via its secret VRF reveal (or legacy BLS `randao_reveal`), preventing large pools from exploiting committee-assignment variance.
+- **Lean proposer & home-staker bandwidth by construction** — sampling lets proposers and home validators stay on a lean connection (< 235 KB/s) with flat ~563 KB blocks, while $S\times$ scaled audit rewards and penalties keep honest broadcasting across all 128 subnets strictly dominant.
+- **Original 32-slot full-stake economic finality** — because 100% of active validators still vote once every 32 slots (1 epoch / 6.4 minutes) with valid, on-chain slashable attestations, supernodes observing all 128 subnets preserve Ethereum's original full-44M-ETH economic finality (plus 12-second fast confirmation) immediately, while on-chain Casper FFG accumulates full-stake finality automatically.
+- **Permissionless off-chain `leanXMSS` aggregation for L2s, bridges, and rollups** — lets L2s, bridges, and rollups adopt cutting-edge off-chain `leanXMSS` STARK/ZK attestation aggregation into contract-verifiable certificates immediately, keeping experimental proving systems out of L1 consensus until battle-tested.
+
+---
+
+## 2. The Post-Quantum Trilemma & Core Idea
 
 Today's Ethereum Beacon Chain relies on BLS12-381 signature aggregation to compress ~27,500 attestations per slot (~44M ETH across ~880,000 active validators) into a few hundred bytes on-chain. Hash-based post-quantum signatures (`leanXMSS`, ~2.26 KB each) **cannot be natively aggregated** without heavyweight recursive SNARK/STARK proving. Packing all ~27,500 unaggregated PQ votes into every block would bloat blocks to **~62 MB/slot**, pricing out home stakers overnight.
 
@@ -40,7 +54,7 @@ Existing approaches break this trilemma by sacrificing either **full-stake secur
 - **Two-tier validator castes (`PQ-Orbit` / [`pq-hof`](./alternatives/pq-hof.md)):** Restrict fast finality to a small "Core" set (~7,168 validators) and sideline the rest into an "Orbit". Accountable safety drops to $1/3$ of Core stake only, and `PQ-Orbit` requires two hard forks plus forced-exit deadlines and `0x00` credential lockups.
 - **Slow validator rotation ([`pq-fast`](./alternatives/pq-fast.md)):** Have only ~1% of validators attest each epoch (~8,192/epoch). Blocks stay small and accountable safety remains over 100% of ETH, but because 99% of stake stays silent in any given epoch, even well-provisioned exchanges and bridges wait ~23 hours for finality.
 
-### 1.1 PeerDAS Applied to Attestations
+### 2.1 PeerDAS Applied to Attestations
 
 In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ephemerally across **128 P2P subnets** while blocks remain small: home nodes sample only a few subnets, while exchanges, bridges, and rollups run supernodes subscribing to all 128.
 
@@ -53,7 +67,7 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
    - **Exchanges, bridges, and rollups** run **Supernode Mode** across all 128 subnets (**~4.95 MB/s ≈ 40 Mbps**, **< 50 ms CPU/slot** on 16 cores) to verify all ~27,500 slashable PQ votes every 12 seconds — achieving **12-second fast confirmation** and **6.4-minute full-44M-ETH slashable finality** from day one.
 4. **Voluntary single-fork migration:** BLS attestation aggregation ends at the fork (making BLS and `leanXMSS` equal-sized citizens on-chain), live zero-fee EL registration contracts onboard keys with **12.8-minute (`epoch + 2`) activation**, zero validators are forcibly exited, and a **self-terminating PQ APR curve** pulls stake to PQ (peaking extra issuance right at the **2/3 supermajority** before tapering to 0%).
 
-### 1.2 How `pq-das` Compares to Alternative Designs
+### 2.2 How `pq-das` Compares to Alternative Designs
 
 | Dimension | `PQ-Orbit` | [`pq-fast`](./alternatives/pq-fast.md) | [`pq-hof`](./alternatives/pq-hof.md) | **`pq-das` (this proposal)** |
 |---|---|---|---|---|
@@ -69,11 +83,11 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 
 ---
 
-## 2. Distributed Auditing Economics (Solving the Free-Rider Problem)
+## 3. Distributed Auditing Economics (Solving the Free-Rider Problem)
 
 Sending ~27,500 unaggregated PQ signatures over P2P every slot raises an immediate economic question: **bandwidth is not free**. If only $1/S$ (~1/108 today) of broadcasted attestations are ever included in a block, why would rational validators broadcast every epoch instead of shirking — or waiting to see whether their committee gets chosen?
 
-### 2.1 Why Honest Broadcasting Strictly Dominates
+### 3.1 Why Honest Broadcasting Strictly Dominates
 
 `pq-das` closes the free-rider gap with three coupled mechanisms:
 
@@ -90,14 +104,14 @@ $$\mathbb{E}[\text{reward}_{\text{honest}}] = \frac{1}{S} \cdot (S \cdot R) = R,
 
 Because broadcasting one 2.26 KB attestation once every 6.4 minutes consumes ~0.00005 Mbps (effectively \$0 marginal cost), skipping an epoch sacrifices the full expected yield $R + P$ (~0.00001–0.0006 ETH per validator depending on balance) to save near-zero bandwidth. **Honest broadcasting across all 128 subnets is strictly dominant.**
 
-### 2.2 Proposer Alignment, Builder Quorums & Bribery Resistance
+### 3.2 Proposer Alignment, Builder Quorums & Bribery Resistance
 
 - **Proposer inclusion incentives:** Proposers earn **$S \times$** proposer attestation rewards for packing the audited committee (~0.04–0.08 ETH/block, boosted further by the PQ incentive curve for PQ attestations). Omitting valid audited attestations directly burns proposer revenue.
 - **ePBS builder payment alignment:** Settling an execution payload's builder payment requires **≥ 60% quorum** from that slot's secret audited committee. Builders and proposers are jointly aligned to propagate and include the audited committee promptly.
 - **Decoy-subnet privacy:** Because proposers are known one epoch ahead, an upcoming proposer privately pre-subscribes to its single upcoming audit subnet mixed with **2 random decoy subnets** (< 150 KB/s total), preventing network observers from fingerprinting which committee will be audited.
 - **Bribery / secret-leak futility (peak-capacity economics):** Could a proposer sell its secret audit committee ahead of slot $s$ to a staking pool so non-audited validators skip broadcasting? The economics break down because commercial infrastructure bandwidth is priced on **peak provisioned throughput**, not sustained trickle volume: colocation and bare-metal data centers predominantly bill via **95th-percentile burstable peak rate** or **flat-rate unmetered ports** (often bundling 10–50 TB/month of transfer). Because a pool cannot reliably bribe every proposer — unbribed home stakers and rival pools still force the pool to broadcast normally in a large share of epochs — the pool **must provision full peak port capacity anyway**. Once peak capacity is paid for, the incremental cost of transmitting 2.26 KB/epoch attestations is effectively **\$0** (and even on metered hyperscaler cloud egress at \$0.08/GB, one validator's attestation egress is only ~0.186 GB/year ≈ **\$0.015/year**), making any bribe pointless against the risk of $108\times$ rewards + $108\times$ penalties on a botched leak, reorg, or missed block.
 
-### 2.3 Missed-Slot Tolerance & Variance
+### 3.3 Missed-Slot Tolerance & Variance
 
 - **Audit cadence & variance:** Today ($S = 108$), each validator is audited on average once every 108 epochs (~11.5 hours), smoothing out quickly over days and shrinking toward every ~19 minutes ($S = 3$) and every epoch ($S = 1$) as validators consolidate.
 - **Strict single-slot auditing (no missed-slot rollover):** Each block audits **at most one prior slot (`s - 1`)**. If slot $s + 1$ is missed, slot $s$ simply goes un-audited — with **zero unfair penalties** to slot $s$'s attesters, **zero block-size bloat** during network stress or outages (keeping attestation payload flat at ~563 KB/block), and **zero reorg bounty** for proposer $s + 2$ to steal slot $s$'s $S\times$ attestation rewards by reorging a weak slot $s + 1$ block. Missed slots (~0.5–1% on mainnet) add less than 1% to on-chain FFG accumulation time (~124 vs. ~123 epochs) and have zero effect on 12s/6.4m supernode confirmation.
@@ -105,7 +119,7 @@ Because broadcasting one 2.26 KB attestation once every 6.4 minutes consumes ~0.
 
 ---
 
-## 3. Voluntary Migration Economics: Supermajority-Aligned PQ Incentive Curve
+## 4. Voluntary Migration Economics: Supermajority-Aligned PQ Incentive Curve
 
 Forced-exit migration designs create immense social coordination risk: cold-stored institutional stake, multisig withdrawal vaults, and legacy `0x00` custodians face sudden cliff dates or involuntary slashing/ejection.
 
@@ -115,7 +129,7 @@ Forced-exit migration designs create immense social coordination risk: cold-stor
 - **Zero-fee, 12.8-minute self-service upgrade:** Any validator or builder upgrades live via a single zero-ETH-fee EL transaction from its withdrawal address, switching seamlessly to PQ **2 epochs (~12.8 minutes)** later with zero exit queue and zero downtime.
 - **Self-terminating PQ APR boost:** PQ attesters and proposers earn a smooth stake-weighted bonus whose total extra issuance peaks right as Ethereum crosses the **2/3 ($66.\overline{6}\%$) PQ supermajority** and then tapers smoothly to **0%** at 100%.
 
-### 3.1 Curve Calibration & Issuance Impact
+### 4.1 Curve Calibration & Issuance Impact
 
 Let $p \in [0, 1]$ denote the share of active ETH operating in PQ mode. The migration incentive curve is a single smooth polynomial awarding PQ consensus rewards a relative multiplier of $1 + \text{bonus}(p)$:
 
@@ -139,7 +153,7 @@ Assuming ~44M ETH staked (~2.51% base consensus APR, ~0.914%/yr base issuance on
 - **Bounded monetary cost:** Peak temporary extra issuance is only **+0.245%/yr** at $p^* = 66.9\%$ (PQ APR **3.51%** vs. 2.51% BLS) and vanishes completely at 100%.
 - **No penalty distortion:** The PQ bonus applies strictly to **rewards**, never penalties. Upgrading to PQ is strictly risk-free relative to staying on BLS.
 
-### 3.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics
+### 4.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics
 
 1. **Attester-side pull:** Solo stakers, agile operators, and early-upgrading LST pools immediately capture up to **1.5× consensus APR**. In a competitive staking market where LST yields differ by only 10–30 bps, a **+75 to +125 bps** PQ yield advantage forces major custodians and pools to prioritize PQ migration on commercial grounds alone.
 2. **Proposer-side pull:** Block proposers earn the same `(1 + bonus(p))×` multiplier on every PQ attestation they include — **even while the proposer itself is still running BLS**. Under any block signature-cap pressure, rational proposers naturally prioritize PQ attestations ahead of BLS attestations.
@@ -147,9 +161,9 @@ Assuming ~44M ETH staked (~2.51% base consensus APR, ~0.914%/yr base issuance on
 
 ---
 
-## 4. Two-Tier Finality, Exchange Supernodes & Consolidation Scaling
+## 5. Two-Tier Finality, Exchange Supernodes & Consolidation Scaling
 
-### 4.1 Scaling Automatically with Validator Consolidation
+### 5.1 Scaling Automatically with Validator Consolidation
 
 Unlike fixed-Core architectures whose security ceiling stays capped at 7,168 validators, `pq-das` keeps **100% of all ~44M ETH active** and automatically tightens its sampling factor $S = \max(1, \lceil N_{\text{active}} / 8{,}192 \rceil)$ as MaxEB validator consolidation shrinks the validator count.
 
@@ -165,7 +179,7 @@ On-chain Casper FFG accumulates distinct audited target votes across epochs unti
 
 Key takeaway: **block size stays flat (~563 KB) and home bandwidth stays tiny (~47 KB/s/subnet) across every regime**, while on-chain finality drops automatically from ~26.2h → **38.4m** → **12.8m** with zero protocol changes — and exchanges never wait more than **12 seconds / 6.4 minutes** even at today's 880k validator count!
 
-### 4.2 Exchange & Bridge Supernodes: 12s Confirmation, 6.4m Slashable Finality
+### 5.2 Exchange & Bridge Supernodes: 12s Confirmation, 6.4m Slashable Finality
 
 Exchanges, cross-chain bridges, market makers, and rollup sequencers already run high-bandwidth infrastructure (and PeerDAS supernodes). Under `pq-das`, enabling **Supernode Mode** means subscribing to all `128` attestation subnets:
 
@@ -175,7 +189,7 @@ Exchanges, cross-chain bridges, market makers, and rollup sequencers already run
 - **Real on-chain slashing throughput:** Even in a worst-case 300,000-validator cartel attack, supernodes submit 4.5 KB slashing proofs at 64 slashed validators/block — slashing all 300,000 equivocators on-chain in **~15.6 hours**, comfortably inside Ethereum's **27.3-hour (`256`-epoch)** withdrawability delay.
 - **Permissionless off-chain `leanXMSS` aggregation for bridges & rollups:** Because 100% of active validators already broadcast valid `leanXMSS` attestations across the 128 subnets, bridges and rollups do not need to wait for Ethereum L1 to enshrine recursive STARK aggregation. A bridge or rollup supernode can independently fold those off-chain attestations into compact aggregated finality certificates (e.g., via `leanVM` or custom STARK/SNARK provers) for destination-chain or L1 bridge contracts to verify — letting bridges and rollups adopt cutting-edge aggregation immediately while keeping experimental proving complexity out of L1 consensus until battle-tested.
 
-### 4.3 Lean Nodes & Conservative Sampled Block Abandonment
+### 5.3 Lean Nodes & Conservative Sampled Block Abandonment
 
 Home stakers and lean nodes do not need to watch all 128 subnets to benefit from off-chain attestations. Canonical fork choice stays deterministic across lean nodes (driven by on-chain audited attestations plus gossip-only 32-member PTC votes), while subscribing to **4 persistent random subnets** (~1,020 shuffled validators/slot, ~1.5% standard error) enables **conservative high-margin block abandonment ("block disbandonment")**:
 
@@ -184,9 +198,9 @@ Home stakers and lean nodes do not need to watch all 128 subnets to benefit from
 
 ---
 
-## 5. Ecosystem Upgrade Path & Stakeholder Rollout
+## 6. Ecosystem Upgrade Path & Stakeholder Rollout
 
-### 5.1 Single-Fork Hybrid Rollout (Zero Forced Exits)
+### 6.1 Single-Fork Hybrid Rollout (Zero Forced Exits)
 
 `pq-das` activates in a **single hard fork** on top of Gloas:
 
@@ -195,7 +209,7 @@ Home stakers and lean nodes do not need to watch all 128 subnets to benefit from
 - **No new legacy debt:** New `0x00` BLS-credential deposits are disallowed at the fork, while direct PQ-native deposits are supported immediately so new stake enters post-quantum from genesis of the validator.
 - **Long-lived stateful keys:** At 1 attestation per epoch (~82,181 epochs/yr) plus occasional proposals and PTC duties (~85,000 signatures/yr), a single `leanXMSS` key ($2^{32} \approx 4.29 \times 10^9$ leaves) lasts **> 50,000 years**.
 
-### 5.2 Simple Validator Clients: Dual-Signature Submission
+### 6.2 Simple Validator Clients: Dual-Signature Submission
 
 One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **validator client (VC) complexity**: if a VC must track on-chain `pq_activation_epoch` per validator across reorgs (or poll beacon state right before every slot), a chain reorg shifting a registration transaction across an epoch boundary can cause the VC to sign with the wrong scheme and suffer a **$108\times$ missed-audit penalty**.
 
@@ -208,7 +222,7 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
    - **Reorg-proof activation:** If a reorg shifts a validator's `0x05` registration from epoch $E$ to $E + 1$, the beacon node seamlessly broadcasts BLS on one fork and `leanXMSS` on the other — zero missed audits, zero extra round-trips, and never slashable (identical `AttestationData`).
    - **Clean retirement:** Before PQ keygen, legacy VCs submit only BLS; once `pq_activation_epoch` is finalized, VCs can stop attaching the legacy BLS signature altogether.
 
-### 5.3 Stakeholder-by-Stakeholder Experience
+### 6.3 Stakeholder-by-Stakeholder Experience
 
 | Stakeholder | What Changes at the Fork | Upgrade Effort & Economics |
 |---|---|---|
@@ -221,7 +235,7 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
 
 ---
 
-## 6. Endgame: BLS Sunset & `leanVM` STARK Aggregation
+## 7. Endgame: BLS Sunset & `leanVM` STARK Aggregation
 
 `pq-das` is deliberately designed as a **clean, forward-compatible bridge** to Ethereum's long-term post-quantum architecture rather than a dead-end detour:
 
