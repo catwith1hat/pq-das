@@ -1,0 +1,4 @@
+[submodule "consensus-specs"]
+	path = vendor/consensus-specs
+	url = https://github.com/catwith1hat/consensus-specs
+	branch = pq-das
