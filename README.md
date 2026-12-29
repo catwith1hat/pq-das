@@ -1,6 +1,6 @@
 # `pq-das` — Post-Quantum Distributed Attestation Sampling
 
-**Version:** `v1.0` ([`CHANGELOG.md`](./CHANGELOG.md)) · **Status:** Consensus Spec, Beacon API & Reference Client (`lighthouse`) Complete
+**Version:** `v1.1` ([`CHANGELOG.md`](./CHANGELOG.md)) · **Status:** Consensus Spec, Beacon API & Reference Client (`lighthouse`) Complete
 
 **An economic design and ecosystem upgrade path for post-quantum Ethereum consensus — single fork, zero forced exits, full-stake security, and PeerDAS-style scaling.**
 
@@ -20,9 +20,9 @@
   - [3.1 Why Honest Broadcasting Strictly Dominates](#31-why-honest-broadcasting-strictly-dominates)
   - [3.2 Proposer Alignment, Builder Quorums & Bribery Resistance](#32-proposer-alignment-builder-quorums--bribery-resistance)
   - [3.3 Missed-Slot Tolerance & Variance](#33-missed-slot-tolerance--variance)
-- [4. Voluntary Migration Economics: Supermajority-Aligned PQ Incentive Curve](#4-voluntary-migration-economics-supermajority-aligned-pq-incentive-curve)
-  - [4.1 Curve Calibration & Issuance Impact](#41-curve-calibration--issuance-impact)
-  - [4.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics](#42-two-sided-pull-attesters-proposers--staking-market-dynamics)
+- [4. Voluntary Migration Economics: 3-Week Linear BLS Effective-Balance Modifier](#4-voluntary-migration-economics-3-week-linear-bls-effective-balance-modifier)
+  - [4.1 Schedule Calibration & Issuance Impact](#41-schedule-calibration--issuance-impact)
+  - [4.2 Two-Sided Pull, Post-Fork Deposits & Transitional Trade-Offs](#42-two-sided-pull-post-fork-deposits--transitional-trade-offs)
 - [5. Two-Tier Finality, Exchange Supernodes & Consolidation Scaling](#5-two-tier-finality-exchange-supernodes--consolidation-scaling)
   - [5.1 Scaling Automatically with Validator Consolidation](#51-scaling-automatically-with-validator-consolidation)
   - [5.2 Exchange & Bridge Supernodes: 12s Confirmation, 6.4m Slashable Finality](#52-exchange--bridge-supernodes-12s-confirmation-64m-slashable-finality)
@@ -45,7 +45,7 @@
 `pq-das` is:
 
 - **A single-fork upgrade to post-quantum Consensus Layer (CL) cryptography** — activating live EL-to-CL key registration (`leanXMSS` + hash-based VRF) directly on Gloas with zero forced exits and no two-tier validator castes.
-- **Hybrid BLS + PQ operation with strong economic pull** — keeps BLS and PQ active simultaneously (ending BLS aggregation immediately for parity) while economically incentivizing validators and proposers to rapidly switch keys via a smooth, self-terminating PQ APR curve ($(1 - p^4)/2$, peaking extra issuance at 66.9% adoption before tapering to 0%).
+- **Hybrid BLS + PQ operation with strong zero-issuance economic pull** — keeps BLS and PQ active simultaneously (ending BLS aggregation immediately for parity) while scaling legacy BLS `effective_balance` linearly from `100%` to `60%` over 3 weeks (`21 days` / `4,725` epochs) — creating a permanent `1.67×` PQ-over-BLS APR and proposer/MEV advantage with zero extra ETH issuance.
 - **Fair, ungrindable proposer sampling over raw attestation subnets** — instead of aggregating attestations, each proposer fairly and privately samples one committee from the previous slot's raw attestation subnets via its secret VRF reveal (or legacy BLS `randao_reveal`), preventing large pools from exploiting committee-assignment variance.
 - **Lean proposer & home-staker bandwidth by construction** — sampling lets proposers and home validators stay on a lean connection (< 235 KB/s) with flat ~563 KB blocks, while $S\times$ scaled audit rewards and penalties keep honest broadcasting across all 128 subnets strictly dominant.
 - **Original 32-slot full-stake economic finality** — because 100% of active validators still vote once every 32 slots (1 epoch / 6.4 minutes) with valid, on-chain slashable attestations, supernodes observing all 128 subnets preserve Ethereum's original full-44M-ETH economic finality (plus 12-second fast confirmation) immediately, while on-chain Casper FFG accumulates full-stake finality automatically.
@@ -73,7 +73,7 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 3. **Full-stake security with two-tier confirmation speed:**
    - **Home stakers and lean nodes** pay ~47–235 KB/s bandwidth and get cumulative on-chain Casper FFG finality backed by **all 44M ETH**.
    - **Exchanges, bridges, and rollups** run **Supernode Mode** across all 128 subnets (**~4.95 MB/s ≈ 40 Mbps**, **< 50 ms CPU/slot** on 16 cores) to verify all ~27,500 slashable PQ votes every 12 seconds — achieving **12-second fast confirmation** and **6.4-minute full-44M-ETH slashable finality** from day one.
-4. **Voluntary single-fork migration:** BLS attestation aggregation ends at the fork (making BLS and `leanXMSS` equal-sized citizens on-chain), live zero-fee EL registration contracts onboard keys with **12.8-minute (`epoch + 2`) activation**, zero validators are forcibly exited, and a **self-terminating PQ APR curve** pulls stake to PQ (peaking extra issuance right at the **2/3 supermajority** before tapering to 0%).
+4. **Voluntary single-fork migration:** BLS attestation aggregation ends at the fork (making BLS and `leanXMSS` equal-sized citizens on-chain), live zero-fee EL registration contracts onboard keys with **12.8-minute (`epoch + 2`) activation**, healthy 32-ETH validators are never forcibly exited, and a **3-week linear BLS `effective_balance` modifier (`100% → 60%`)** pulls stake to PQ with zero extra ETH issuance.
 
 ### 2.2 How `pq-das` Compares to Alternative Designs
 
@@ -87,7 +87,7 @@ In Ethereum's **PeerDAS** blob architecture, massive erasure-coded data moves ep
 | **On-chain Casper FFG finality** | **12.8 min** (Core only) | ~23 h → 12.8 min | **12.8 min** (Core only) | ~26.2 h → 38 min → 12.8 min (full 44M ETH) |
 | **Accountable safety** | $1/3$ of Core only | **Full $1/3$ of 44M ETH** | $1/3$ of Core only | **Full $1/3$ of 44M ETH** (on-chain & off-chain) |
 | **Forced exits / `0x00` lock** | Yes (73-day deadline) | **None** | **None** | **None** |
-| **Migration mechanism** | Forced-exit stick | PQ APR carrot | PQ APR carrot + Core tie-break | **PQ APR carrot** (+50% → 0%) |
+| **Migration mechanism** | Forced-exit stick | PQ APR carrot | PQ APR carrot + Core tie-break | **3-week BLS EB modifier** (`100% → 60%`, `1.67×` PQ/BLS, zero extra issuance) |
 
 ---
 
@@ -127,45 +127,43 @@ Because broadcasting one 2.26 KB attestation once every 6.4 minutes consumes ~0.
 
 ---
 
-## 4. Voluntary Migration Economics: Supermajority-Aligned PQ Incentive Curve
+## 4. Voluntary Migration Economics: 3-Week Linear BLS Effective-Balance Modifier
 
 Forced-exit migration designs create immense social coordination risk: cold-stored institutional stake, multisig withdrawal vaults, and legacy `0x00` custodians face sudden cliff dates or involuntary slashing/ejection.
 
-`pq-das` replaces forced exits with a **market-driven incentive pull**:
+`pq-das` `v1.1` replaces forced exits (and `v1.0`'s temporary `(1 - p^4)/2` issuance bonus) with a **zero-issuance, market-driven `effective_balance` modifier**:
 
 - **Immediate BLS = PQ parity:** Stopping BLS attestation aggregation at the fork removes BLS's block-space subsidy immediately. Both BLS and `leanXMSS` attestations compete on equal footing.
-- **Zero-fee, 12.8-minute self-service upgrade:** Any validator or builder upgrades live via a single zero-ETH-fee EL transaction from its withdrawal address, switching seamlessly to PQ **2 epochs (~12.8 minutes)** later with zero exit queue and zero downtime.
-- **Self-terminating PQ APR boost:** PQ attesters and proposers earn a smooth stake-weighted bonus whose total extra issuance peaks right as Ethereum crosses the **2/3 ($66.\overline{6}\%$) PQ supermajority** and then tapers smoothly to **0%** at 100%.
+- **Zero-fee, 12.8-minute self-service upgrade:** Any validator or builder upgrades live via a single zero-ETH-fee EL transaction (`0x05` / `0x06`) from its withdrawal address, switching seamlessly to PQ **2 epochs (~12.8 minutes)** later with zero exit queue and zero downtime. At 1,024 registrations/block, all ~880k validators can onboard in **~3 hours**.
+- **3-week linear modifier (`100% → 60%`):** Starting at `PQ_DAS_FORK_EPOCH` (`BLS_HAIRCUT_START_DELAY_EPOCHS = 0`), legacy BLS `balance` is pre-scaled linearly every epoch over **3 weeks (`21 days` = `4,725` epochs)** down to a permanent **`60%` floor** (`BLS_HAIRCUT_FLOOR_BPS = 6000`) before standard hysteresis (`Week 1: 86.7%`, `Week 2: 73.3%`, `Week 3+: 60.0%`). Activating PQ unconditionally resets `effective_balance` to full balance on `pq_activation_epoch` (avoiding the 1-ETH upward-hysteresis trap).
 
-### 4.1 Curve Calibration & Issuance Impact
+### 4.1 Schedule Calibration & Issuance Impact
 
-Let $p \in [0, 1]$ denote the share of active ETH operating in PQ mode. The migration incentive curve is a single smooth polynomial awarding PQ consensus rewards a relative multiplier of $1 + \text{bonus}(p)$:
+Let $p \in [0, 1]$ denote the share of active ETH operating in PQ mode and $h(e) \in [0.60, 1.00]$ the linear BLS modifier factor at epoch $e$. Total effective active balance is $B_{\text{eff}}(p, h) = B_0 \cdot (p + (1 - p)h) = B_0 \cdot f(p, h)$. Because `base_reward_per_increment` scales as $1 / \sqrt{B_{\text{eff}}}$:
 
-$$\text{bonus}(p) = \frac{1 - p^4}{2}$$
+- **Zero extra issuance (temporary disinflation):** Consensus issuance scales as $\sqrt{f(p, h)} \le 1$, eliminating `v1.0`'s `+0.245%/yr` temporary extra issuance.
+- **Permanent `1.67×` PQ-over-BLS pull:** At the `60%` floor, PQ validators earn `1 / 0.60 = 1.67×` (+66.7%) the APR of unmigrated BLS validators — stronger than `v1.0`'s `+50%` peak, and it **never tapers off for late laggards** at 80–95% adoption.
+- **No security or liveness cliff:** Even at `p = 0%` adoption after 3 weeks, `60%` of stake remains active (`~8.8M ETH` accountable safety), and healthy 32-ETH validators stop at **`19 ETH`** — staying **3 ETH above** `EJECTION_BALANCE = 16 ETH`.
 
-No piecewise branches and no magic tuning constants are required. Extra issuance $\frac{p(1 - p^4)}{2}$ is strictly increasing until $1 - 5p^4 = 0$, placing **peak extra issuance strictly above 66% — at $p^* = 5^{-1/4} \approx 66.87\%$** (where $\text{bonus}(p^*) = +40.0\%$) — so the migration carrot stays meaningful all the way through the 2/3 supermajority and continues pulling late adopters at 80–95% before smoothly reaching `0%` at 100%.
+Assuming ~44M ETH staked (~2.51% base consensus APR):
 
-Assuming ~44M ETH staked (~2.51% base consensus APR, ~0.914%/yr base issuance on ~120.7M ETH supply):
+| PQ Stake Share ($p$) | Effective Stake ($f$) | **PQ Validator APR** | Legacy BLS APR | PQ / BLS Spread | Issuance Delta |
+|---:|---:|---:|---:|---:|---:|
+| **0%** (3+ weeks, worst case) | `60.0%` | **3.24%** (`+29.1%`) | 1.94% (`-22.5%`) | **+130 bps** (`1.67×`) | `-22.5%` |
+| **20%** (early adopters) | `68.0%` | **3.04%** (`+21.3%`) | 1.83% (`-27.2%`) | **+122 bps** (`1.67×`) | `-17.5%` |
+| **50%** (mid-rollout) | `80.0%` | **2.81%** (`+11.8%`) | 1.68% (`-32.9%`) | **+112 bps** (`1.67×`) | `-10.6%` |
+| **80%** (late tail) | `92.0%` | **2.62%** (`+4.3%`) | 1.57% (`-37.4%`) | **+105 bps** (`1.67×`) | `-4.1%` |
+| **90%** (near-complete) | `96.0%` | **2.56%** (`+2.1%`) | 1.54% (`-38.8%`) | **+103 bps** (`1.67×`) | `-2.0%` |
+| **100%** (full migration) | `100.0%` | **2.51%** (`+0.0%`) | — | — | `0.0%` |
 
-| PQ Stake Share ($p$) | Relative PQ Bonus | Legacy BLS APR | **PQ Validator APR** | Temporary Extra ETH Issuance |
-|---:|---:|---:|---:|---:|
-| **0%** (fork launch) | **+50.00%** | 2.51% | **3.76%** | `+0.000%/yr` |
-| **20%** (early adopters) | **+49.92%** | 2.51% | **3.76%** | `+0.091%/yr` |
-| **50%** (mid-rollout) | **+46.88%** | 2.51% | **3.68%** | `+0.214%/yr` |
-| **66.9%** (**peak — past 2/3**) | **+40.00%** | 2.51% | **3.51%** | **`+0.245%/yr`** (peak) |
-| **80%** (late tail) | **+29.52%** | 2.51% | **3.25%** | `+0.216%/yr` |
-| **90%** (near-complete) | **+17.20%** | 2.51% | **2.94%** | `+0.141%/yr` |
-| **95%** (final laggards) | **+9.27%** | 2.51% | **2.74%** | `+0.081%/yr` |
-| **100%** (full migration) | **+0.00%** | — | **2.51%** | **`+0.000%/yr`** |
+- **No penalty distortion:** Missed-audit penalties scale with `effective_balance` as well, so BLS validators lose relative weight without suffering amplified downside.
 
-- **Bounded monetary cost:** Peak temporary extra issuance is only **+0.245%/yr** at $p^* = 66.9\%$ (PQ APR **3.51%** vs. 2.51% BLS) and vanishes completely at 100%.
-- **No penalty distortion:** The PQ bonus applies strictly to **rewards**, never penalties. Upgrading to PQ is strictly risk-free relative to staying on BLS.
+### 4.2 Two-Sided Pull, Post-Fork Deposits & Transitional Trade-Offs
 
-### 4.2 Two-Sided Pull: Attesters, Proposers & Staking Market Dynamics
-
-1. **Attester-side pull:** Solo stakers, agile operators, and early-upgrading LST pools immediately capture up to **1.5× consensus APR**. In a competitive staking market where LST yields differ by only 10–30 bps, a **+75 to +125 bps** PQ yield advantage forces major custodians and pools to prioritize PQ migration on commercial grounds alone.
-2. **Proposer-side pull:** Block proposers earn the same `(1 + bonus(p))×` multiplier on every PQ attestation they include — **even while the proposer itself is still running BLS**. Under any block signature-cap pressure, rational proposers naturally prioritize PQ attestations ahead of BLS attestations.
-3. **Self-limiting tail:** Once PQ stake passes 80–90%, the bonus compresses to single-digit percentages and vanishes cleanly at 100%, leaving long-term Ethereum issuance completely unchanged.
+1. **Attester-side pull:** Early-upgrading solo stakers and LST pools immediately keep `100%` `effective_balance` while BLS peers slide toward `60%`, capturing a persistent **+103 to +130 bps (`1.67×`)** yield advantage with zero extra ETH issuance.
+2. **Proposer-side & EL MEV pull:** Unlike `v1.0` (which only boosted CL issuance), lowering BLS `effective_balance` shifts block-proposer (`compute_proposer_index`) and PTC selection toward PQ validators, moving **EL priority fees, ePBS builder bids, and attestation-inclusion rewards** to PQ as well. Block builders/proposers pack audited attestations by descending `effective_balance` (with PQ status as tie-break).
+3. **New post-fork `32 ETH` BLS deposits (non-locking side effect):** Once `h < 100%`, new legacy `32 ETH` BLS deposits get `19–31 ETH` (`< 32 ETH`) effective balance and **won't enter the activation queue on BLS** — a natural disincentive against new BLS debt. Direct PQ-native deposits (`XMSS_DEPOSIT_PREFIX`) activate normally at `32 ETH`, and accidental legacy BLS deposits **aren't stuck** because `process_validator_pq_registration_request` accepts unactivated validators (`0x05` snaps `effective_balance` to `32 ETH` in 2 epochs).
+4. **Consciously accepted transitional BLS inconveniences:** To keep the consensus diff confined solely to `process_effective_balance_updates`, `process_registry_updates` and all withdrawal functions remain unmodified (see [`EB_CHANGE.md`](./EB_CHANGE.md)): healthy 32-ETH BLS validators stay active at `19 ETH`, while distressed `17–28 ETH` BLS validators may eject early, `0x01` reward auto-sweeps pause safely in `state.balances` (zero principal drain), and `0x02` partial withdrawals pause for `32–53 ETH` balances — all restoring automatically within 2 epochs of PQ activation.
 
 ---
 
@@ -221,7 +219,7 @@ Home stakers and lean nodes do not need to watch all 128 subnets to benefit from
 
 - **Zero forced exits and zero balance lockups:** Existing validators (including `0x00`, `0x01`, and `0x02` credentials) continue validating uninterrupted on BLS at fork slot 0.
 - **Live EL key registration (`0x05` validators / `0x06` builders):** Up to 1,024 validator and 1,024 builder PQ registrations per execution payload at **0 ETH fee** (~16k–20k gas for on-chain `leanXMSS` Proof of Possession). Keys activate automatically **2 epochs (~12.8 minutes)** later.
-- **No new legacy debt:** New `0x00` BLS-credential deposits are disallowed at the fork, while direct PQ-native deposits are supported immediately so new stake enters post-quantum from genesis of the validator.
+- **No new legacy debt:** New `0x00` BLS-credential deposits are disallowed at the fork, while direct PQ-native deposits (`XMSS_DEPOSIT_PREFIX`) activate immediately at `32 ETH`. Once the linear BLS modifier pushes `h < 100%`, new legacy `32 ETH` BLS deposits receive `19–31 ETH` (`< 32 ETH`) effective balance and won't enter the activation queue on BLS — though funds are never stuck because `process_validator_pq_registration_request` accepts unactivated validators (`0x05` snaps `effective_balance` to `32 ETH` in 2 epochs).
 - **Long-lived stateful keys:** At 1 attestation per epoch (~82,181 epochs/yr) plus occasional proposals and PTC duties (~85,000 signatures/yr), a single `leanXMSS` key ($2^{32} \approx 4.29 \times 10^9$ leaves) lasts **> 50,000 years**.
 
 ### 6.2 Simple Validator Clients: Dual-Signature Submission
@@ -251,7 +249,7 @@ Until Ethereum L1 enshrines `leanVM` STARK aggregation directly in consensus (St
 
 | Stakeholder | What Changes at the Fork | Upgrade Effort & Economics |
 |---|---|---|
-| **Solo Stakers / Home Nodes** | Client upgrade; stays < 235 KB/s (4 subnets + 2 decoys) | Generate `leanXMSS` key + VRF seed → submit 1 zero-ETH EL tx → earn up to **+50% relative APR** 12.8 min later |
+| **Solo Stakers / Home Nodes** | Client upgrade; stays < 235 KB/s (4 subnets + 2 decoys) | Generate `leanXMSS` key + VRF seed → submit 1 zero-ETH EL tx → restore full `100%` EB in 12.8 min (`1.67×` APR & proposer odds vs. unmigrated BLS) |
 | **Validator Clients & Signers** | Remove attestation aggregation; submit BLS + `leanXMSS` pair to BN during transition | No `pq_activation_epoch` state machine in VC; crash-safe monotonic XMSS leaf counter |
 | **LST Pools & Custodians** | Batch up to 1,024 EL registrations/block at their own pace | Zero exit queue, zero downtime; competitive PQ APR pressure rewards fast rollout |
 | **ePBS Builders & Relays** | Register builder PQ key via `0x06` (0 ETH fee, `epoch + 2` activation) | Bid payment settlement aligns with 60% audited-committee quorum |
@@ -264,8 +262,8 @@ Until Ethereum L1 enshrines `leanVM` STARK aggregation directly in consensus (St
 
 `pq-das` is deliberately designed as a **clean, forward-compatible bridge** to Ethereum's long-term post-quantum architecture rather than a dead-end detour:
 
-1. **Stage 1 — Immediate Post-Quantum Readiness (Single Fork):** Hybrid BLS/`leanXMSS` goes live on Gloas with 128-subnet distributed sampling, the PQ APR incentive pull, zero forced exits, home-friendly < 235 KB/s validation, and 12s/6.4m full-stake finality for exchanges and bridges.
-2. **Stage 2 — Organic Consolidation & Majority PQ Adoption:** The PQ incentive curve ($(1 - p^4)/2$) drives PQ stake past the 2/3 supermajority toward 90–100% while bonus issuance peaks at 66.9% (`+0.245%/yr`) and tapers smoothly to zero. Simultaneously, ongoing MaxEB consolidation shrinks $S$ from `108` toward `3` and `1`, cutting on-chain FFG finality from ~26h to **38 min** and **12.8 min** automatically.
+1. **Stage 1 — Immediate Post-Quantum Readiness (Single Fork):** Hybrid BLS/`leanXMSS` goes live on Gloas with 128-subnet distributed sampling, the 3-week `100% → 60%` BLS `effective_balance` modifier, zero forced exits for healthy 32-ETH validators, home-friendly < 235 KB/s validation, and 12s/6.4m full-stake finality for exchanges and bridges.
+2. **Stage 2 — Organic Consolidation & Majority PQ Adoption:** The permanent `1.67×` PQ-over-BLS yield and proposer/MEV advantage pulls PQ stake past the 2/3 supermajority toward 90–100% with zero extra ETH issuance (temporary disinflation converges back to `0%` at 100% PQ). Simultaneously, ongoing MaxEB consolidation shrinks $S$ from `108` toward `3` and `1`, cutting on-chain FFG finality from ~26h to **38 min** and **12.8 min** automatically.
 3. **Stage 3 — Minimal BLS Sunset Fork:** Once residual BLS stake is negligible, a small cleanup fork disables BLS verification and retires legacy BLS fields — closing Ethereum's quantum exposure completely.
 4. **Stage 4 — Drop-In L1 `leanVM` STARK Aggregation:** Because **100% of validators are already broadcasting `leanXMSS` attestations every epoch across the 128 subnets**, bridges and rollups can battle-test off-chain `leanXMSS` STARK aggregation into contract-verifiable certificates in production first — keeping cutting-edge proving systems out of L1 until mature. Once `leanVM` aggregation is ready for L1 enshrinement, a STARK prover watching those exact same 128 subnets folds all ~27,500 off-chain signatures per slot into a single ~100 KB on-chain proof, instantly upgrading `pq-das`'s 12-second/6.4-minute supernode finality into **universal on-chain finality for every node and light client** with **zero change** to validator keys, EL registration contracts, or the 128-subnet P2P network.
 
@@ -281,9 +279,10 @@ For a full component-by-component survey across `ethresear.ch` and `ethereum-mag
 
 ## 9. Alternatives Considered
 
-Beyond the core `v1.0` design, the repository tracks alternative incentive and consensus architectures evaluated alongside `pq-das`:
+Beyond the active `v1.1` design, the repository tracks superseded and alternative incentive and consensus architectures evaluated alongside `pq-das`:
 
-- **Linear BLS `effective_balance` haircut (candidate `v1.1` incentive mechanism):** Replaces `v1.0`'s temporary `(1 - p^4) / 2` PQ reward boost with a 3-month linear haircut on unmigrated BLS validators' `effective_balance` (`BLS_HAIRCUT_START_EPOCH` to `BLS_HAIRCUT_END_EPOCH`). This eliminates all extra ETH issuance (producing temporary disinflation instead), automatically creates a `1 / h` PQ-to-BLS APR spread, shifts EL MEV / proposer duties toward PQ validators, and gradually deprecates BLS voting weight — while requiring explicit spec guards for `EJECTION_BALANCE` forced exits, `0x01`/`0x02` withdrawal sweeps, effective-balance hysteresis, and a non-zero security floor (or supermajority gate). See **[`EB_CHANGE.md`](./EB_CHANGE.md)** for the full analysis and spec delta.
+- **3-week linear BLS `effective_balance` modifier (adopted in `v1.1` — replaces `v1.0`'s `(1 - p^4)/2` curve):** Full rationale, verified economics, pre-scaled hysteresis mechanics, conscious non-modifications, and migration plan live in **[`EB_CHANGE.md`](./EB_CHANGE.md)**.
+- **Superseded `v1.0` tapered issuance bonus curve (`(1 - p^4) / 2`):** Awarded up to `+50%` relative consensus APR to PQ attesters and proposers (peaking temporary extra issuance at `+0.245%/yr` at `p = 66.9%`, tapering to `0%` at `100%`) without modifying BLS `effective_balance`. Replaced in `v1.1` to eliminate extra ETH issuance, shift EL MEV/proposer odds toward PQ, and keep migration pressure constant for late laggards.
 - **Consensus architecture alternatives:**
   - **[`alternatives/pq-fast.md`](./alternatives/pq-fast.md):** Withdrawal-clock sweep throttling both on-chain and P2P attestations to `8,192` validators/epoch (single subnet, zero reward variance, but ~15–23h exchange/bridge finality today).
   - **[`alternatives/pq-hof.md`](./alternatives/pq-hof.md):** Single-fork hybrid `PQ-Orbit` variant preserving 12.8-minute on-chain finality via a `7,168`-validator Core + `1,024`-validator Orbit, at the cost of Core-only accountable safety and two-tier validator castes.
@@ -292,7 +291,7 @@ Beyond the core `v1.0` design, the repository tracks alternative incentive and c
 
 ## 10. Versioning
 
-`pq-das` uses **`vMAJOR.MINOR`** proposal versioning starting at **`v1.0`**:
+`pq-das` uses **`vMAJOR.MINOR`** proposal versioning (currently **`v1.1`**, starting at `v1.0`):
 
 - **Major versions** mark protocol-, consensus-, or economic-design-breaking revisions.
 - **Minor versions** cover non-breaking refinements, clarifications, documentation updates, and client or tooling milestones.
