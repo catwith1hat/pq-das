@@ -4,7 +4,7 @@
 
 **An economic design and ecosystem upgrade path for post-quantum Ethereum consensus — single fork, zero forced exits, full-stake security, and PeerDAS-style scaling.**
 
-https://github.com/user-attachments/assets/b7cbc44c-6228-488e-b1c2-bbcecd581dc7
+https://github.com/user-attachments/assets/51730aa6-8c56-42b5-85ba-e8703a2fadbb
 
 ---
 
