@@ -4,7 +4,8 @@
 	branch = pq-das
 [submodule "beacon-APIs"]
 	path = vendor/beacon-APIs
-	url = https://github.com/ethereum/beacon-APIs
+	url = https://github.com/catwith1hat/beacon-APIs
+	branch = pq-das
 [submodule "consensus-spec-tests"]
 	path = vendor/consensus-spec-tests
 	url = https://github.com/ethereum/consensus-spec-tests
@@ -13,16 +14,21 @@
 	url = https://github.com/grandinetech/grandine
 [submodule "lighthouse"]
 	path = vendor/lighthouse
-	url = https://github.com/sigp/lighthouse
+	url = https://github.com/catwith1hat/lighthouse
+	branch = pq-das
 [submodule "lodestar"]
 	path = vendor/lodestar
-	url = https://github.com/ChainSafe/lodestar
+	url = https://github.com/catwith1hat/lodestar
+	branch = pq-das
 [submodule "nimbus"]
 	path = vendor/nimbus
-	url = https://github.com/status-im/nimbus-eth2
+	url = https://github.com/catwith1hat/nimbus-eth2
+	branch = pq-das
 [submodule "prysm"]
 	path = vendor/prysm
-	url = https://github.com/prysmaticlabs/prysm
+	url = https://github.com/catwith1hat/prysm
+	branch = pq-das
 [submodule "teku"]
 	path = vendor/teku
-	url = https://github.com/Consensys/teku
+	url = https://github.com/catwith1hat/teku
+	branch = pq-das

@@ -30,11 +30,19 @@
 ### Beacon API Specification
 - **`vendor/beacon-APIs` @ `f37bf23` (`pq-das` branch):** Unchanged (no schema changes required).
 
-### Reference Client Implementation
+### Client Implementations (5 Clients)
 - **`vendor/lighthouse` @ `4005274c8` (`pq-das` branch):**
   - Replaced `PQ_BONUS_SCALE` / Curve B helpers with `BLS_HAIRCUT_*` config fields (including bundled `mainnet.yaml` / `minimal.yaml`) and `ChainSpec::get_bls_effective_balance_factor_bps`.
   - Updated `single_pass.rs` (`process_single_effective_balance_update`, covering normal, pending-deposit, and post-consolidation updates), removed Curve B from `per_block_processing/pq_das.rs`, `per_epoch_processing/pq_das.rs`, and `beacon_block_reward.rs`, and updated `pq_das_attestations.rs` ranking.
   - Replaced Curve B test with `audited_only_rewards_penalties_bls_eb_haircut_and_builder_payments` covering ramp, `1-ETH` trap reset, post-fork deposit behavior, `1.67×` ratio, and builder quorum.
+- **`vendor/nimbus` @ `c63571bf9` (`pq-das` branch):**
+  - Full `pq-das` `v1.1` implementation across spec types/presets, dual BLS/`leanXMSS`/VRF, STF, fork choice & `SupernodeFastConfirmationStore`, 128-subnet P2P & `MetaDataV4`, Beacon API dual-signature attestation selection, validator client, and 3-clause slashing protection (with debug `nimbus_beacon_node` & `nimbus_validator_client` builds and PQ regression suites passing).
+- **`vendor/prysm` @ `46e2dedcdc` (`pq-das` branch):**
+  - Full `pq-das` `v1.1` implementation across config/params, proto/SSZ/state/DB, core STF, fork choice & `SupernodeFastConfirmationStore`, 128-subnet P2P & `MetaDataV4`, Beacon API dual-signature submission, validator client, and 3-clause slashing protection (with `beacon-chain` & `validator` builds and `pq_das` Go tests passing).
+- **`vendor/lodestar` @ `6705393f55` (`pq-das` branch):**
+  - Full `pq-das` `v1.1` implementation across Zig (`src/`, `bindings/napi/`) and TypeScript (`packages/*`), covering types, STF, fork choice & `SupernodeFastConfirmationStore`, `attestations.v2` dual-signature selection, 128-subnet P2P, and 3-clause slashing protection (with Zig `0.17.1` minimal/mainnet bindings, 17 TS packages, Zig tests, and 93/93 Vitest tests passing).
+- **`vendor/teku` @ `f3ba361266` (`pq-das` branch):**
+  - Full `pq-das` `v1.1` implementation across `SpecMilestone.PQ_DAS`, SSZ schemas, consensus/economics logic, `SupernodeFastConfirmationStore`, P2P & `MetaDataV4`, Beacon REST API dual-signature selection, validator client, and 3-clause slashing protection (with `:teku:compileJava` and Gradle suites passing).
 
 ---
 
