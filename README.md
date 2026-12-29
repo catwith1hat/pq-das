@@ -4,15 +4,7 @@
 
 **An economic design and ecosystem upgrade path for post-quantum Ethereum consensus — single fork, zero forced exits, full-stake security, and PeerDAS-style scaling.**
 
-> **Artifacts & Implementations:**
-> - **Executable consensus spec & test suite:** [`catwith1hat/consensus-specs` (`pq-das` branch)](https://github.com/catwith1hat/consensus-specs/tree/pq-das/specs/_features/pq_das) (`vendor/consensus-specs`)
-> - **Dual-signature Beacon API spec:** [`catwith1hat/beacon-APIs` (`pq-das` branch)](https://github.com/catwith1hat/beacon-APIs/tree/pq-das) (`vendor/beacon-APIs`)
-> - **Client implementations (5 clients, `pq-das` branch):**
->   - **Lighthouse:** [`catwith1hat/lighthouse`](https://github.com/catwith1hat/lighthouse/tree/pq-das) (`vendor/lighthouse`)
->   - **Nimbus:** [`catwith1hat/nimbus-eth2`](https://github.com/catwith1hat/nimbus-eth2/tree/pq-das) (`vendor/nimbus`)
->   - **Prysm:** [`catwith1hat/prysm`](https://github.com/catwith1hat/prysm/tree/pq-das) (`vendor/prysm`)
->   - **Lodestar:** [`catwith1hat/lodestar`](https://github.com/catwith1hat/lodestar/tree/pq-das) (`vendor/lodestar`)
->   - **Teku:** [`catwith1hat/teku`](https://github.com/catwith1hat/teku/tree/pq-das) (`vendor/teku`)
+https://github.com/user-attachments/assets/b7cbc44c-6228-488e-b1c2-bbcecd581dc7
 
 ---
 
