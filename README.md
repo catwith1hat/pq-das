@@ -4,7 +4,13 @@
 
 **An economic design and ecosystem upgrade path for post-quantum Ethereum consensus — single fork, zero forced exits, full-stake security, and PeerDAS-style scaling.**
 
+**`pq-das` Overview — Post-Quantum Distributed Attestation Sampling** ([Watch on YouTube](https://youtu.be/XbjLBIrExIc)):
+
 https://github.com/user-attachments/assets/51730aa6-8c56-42b5-85ba-e8703a2fadbb
+
+**Off-Chain Data, On-Chain Teeth — The Slashing Security Argument Behind `pq-das`** ([Watch on YouTube](https://youtu.be/eF6nOCc2qeU)):
+
+https://github.com/user-attachments/assets/cf47279c-c2a0-4a73-b31e-1d96eabf1f3d
 
 ---
 
@@ -234,13 +240,14 @@ One of the sharpest operational hazards in any hybrid BLS/PQ upgrade is **valida
 
 ### 6.3 Public-Good Off-Chain `leanXMSS` Aggregation Certificates
 
-> **Out of consensus — rely on at your own risk:** Off-chain `leanXMSS` aggregation certificates are **not** part of the `pq-das` consensus design. We make **no guarantees** that any third-party certificates (or their prover/verifier implementations) are correct, available, or bug-free, nor that any off-chain certificate format or spec will remain stable. Anyone choosing to rely on them does so **entirely at their own risk**. **Slow, built-in on-chain cumulative Casper FFG finality remains the core protocol guarantee and canonical source of truth.**
+> **Out of consensus — rely on at your own risk:** Off-chain `leanXMSS` aggregation certificates (and any reshuffled attestation feeds below) are **not** part of the `pq-das` consensus design. We make **no guarantees** that any third-party certificates, feeds, or prover/verifier implementations are correct, available, or bug-free, nor that any off-chain format or spec will remain stable. Anyone choosing to rely on them does so **entirely at their own risk**. **Slow, built-in on-chain cumulative Casper FFG finality remains the core protocol guarantee and canonical source of truth.**
 
 Until Ethereum L1 enshrines `leanVM` STARK aggregation directly in consensus (Stage 4 below), less-resourced participants do not have to choose between streaming all 128 attestation subnets themselves (~4.95 MB/s) or waiting for cumulative on-chain Casper FFG finality:
 
 - **Intermediate bridge for non-supernodes:** Home nodes, wallets, lightweight services, smaller rollups, and light clients can verify compact off-chain `leanXMSS` aggregation certificates instead of ingesting and checking all ~27,500 raw attestations every 12 seconds.
 - **Public-good provisioning (no protocol incentivization needed):** Verifying all ~27,500 raw `leanXMSS` signatures per 12-second slot is already inexpensive (`< 50 ms/slot` on 16 cores at ~40 Mbps ingress on a standard supernode), and folding those verified votes into succinct aggregation certificates is cheap enough that benevolent actors already running supernodes — foundations, client teams, block explorers, bridges, rollups, or staking pools — can publish them as a public good, much like public checkpoint-sync endpoints and explorers today. No in-protocol prover rewards, fee markets, or consensus changes are required.
 - **1-of-N self-verification & safe fallback:** Assuming a sound verifier implementation, aggregated certificates are cryptographically self-verifying so non-supernodes rely on math rather than trusting the publisher — a single honest actor serves the network, and if publishers go offline or a prover bug or spec change occurs, nodes fall back to canonical built-in on-chain cumulative Casper FFG finality.
+- **Zero-STARK alternative — EB-ranked minimal-quorum reshuffling (off-chain `PQ-Orbit`):** Under the exact same benevolent-supernode assumption used for public-good STARK certificates, supernodes do not even need a ZK/STARK prover to serve lean consumers. A benevolent supernode watching all 128 subnets can simply **reshuffle and stack-rank** each epoch's received `leanXMSS` attestations from **highest to lowest effective balance (EB)** and republish only the **minimal prefix of raw attestations** — drawn from the largest consolidated accounts first — whose combined stake reaches **$\ge 2/3$ (~66.7%) of total active stake per epoch**. In effect, this off-chain reshuffling service closely resembles **`PQ-Orbit`** — making per-epoch finality data available in descending-EB order — while preserving two major advantages: consumers verify **standard raw `leanXMSS` signatures directly against `BeaconState`** (zero STARK prover/verifier attack surface, still 1-of-N self-verifying), and because the high-EB prioritization lives purely off-chain rather than in consensus, `pq-das` avoids `PQ-Orbit`'s Core/Orbit validator castes, Core-only safety ceiling, and forced exits while falling back cleanly to full-stake on-chain cumulative Casper FFG finality if reshufflers ever disappear.
 
 ### 6.4 Stakeholder-by-Stakeholder Experience
 
